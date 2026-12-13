@@ -1,0 +1,24 @@
+{
+    "games_played": 9,
+    "shots_fired": 15,
+    "deaths": 4,
+    "survivals": 11,
+    "longest_survival": 8,
+    "players": {
+        "arthur": {
+            "games": 3,
+            "wins": 0,
+            "deaths": 3,
+            "shots_survived": 10,
+            "longest_survival": 8
+        },
+        "a": {
+            "games": 1,
+            "wins": 0,
+            "deaths": 1,
+            "shots_survived": 1,
+            "longest_survival": 1
+        }
+    },
+    "last_played": "2025-03-08 15:59:00"
+}

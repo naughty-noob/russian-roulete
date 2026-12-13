@@ -1,0 +1,5 @@
+/target
+save.json
+*.swp
+.DS_Store
+__pycache__/

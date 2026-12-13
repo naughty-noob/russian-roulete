@@ -1,0 +1,11 @@
+{
+    "text_speed": 0.03,
+    "dramatic_pause": 1.0,
+    "sound_enabled": true,
+    "difficulty": "normal",
+    "player_names": [
+        "a"
+    ],
+    "cylinder_size": 6,
+    "theme": "classic"
+}
