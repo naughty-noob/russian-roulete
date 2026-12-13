@@ -414,7 +414,7 @@ impl DuelState {
     }
 
     fn maybe_reload(&mut self, rng: &mut Rng, _last_shooter: Side) {
-        if self.live_remaining == 0 || self.blank_remaining == 0 {
+        if self.live_remaining + self.blank_remaining == 0 {
             let def = self.def();
             let live = def.base_live.min(CHAMBERS - 1);
             let mut positions: Vec<usize> = (0..CHAMBERS).collect();
@@ -749,6 +749,45 @@ mod tests {
         assert_eq!(d.position, (pos_before + 1) % CHAMBERS);
         // Either a chamber was consumed or a reload refilled the cylinder.
         assert!(d.live_remaining + d.blank_remaining <= total_before);
+    }
+
+    #[test]
+    fn cylinder_reloads_only_after_every_chamber_is_spent() {
+        let mut rng = test_rng();
+        let mut d = DuelState::new(0, Bargain::None, &mut rng);
+        d.cylinder = [Shell::Blank; CHAMBERS];
+        d.cylinder[0] = Shell::Live;
+        d.position = 0;
+        d.live_remaining = 1;
+        d.blank_remaining = CHAMBERS - 1;
+
+        d.fire(Side::Player, false, &mut rng);
+        assert!(!d.ammo_reloaded);
+        assert_eq!(d.live_remaining, 0);
+        assert_eq!(d.blank_remaining, CHAMBERS - 1);
+
+        for _ in 1..CHAMBERS {
+            d.fire(Side::Player, false, &mut rng);
+        }
+        assert!(d.ammo_reloaded);
+        assert_eq!(d.live_remaining + d.blank_remaining, CHAMBERS);
+    }
+
+    #[test]
+    fn ejector_does_not_reload_while_chambers_remain() {
+        let mut rng = test_rng();
+        let mut d = DuelState::new(0, Bargain::None, &mut rng);
+        d.cylinder = [Shell::Blank; CHAMBERS];
+        d.cylinder[0] = Shell::Live;
+        d.position = 0;
+        d.live_remaining = 1;
+        d.blank_remaining = CHAMBERS - 1;
+
+        assert_eq!(d.use_item(Item::Ejector, &mut rng), ItemResult::Ejected);
+        assert!(!d.ammo_reloaded);
+        assert_eq!(d.position, 1);
+        assert_eq!(d.live_remaining, 0);
+        assert_eq!(d.blank_remaining, CHAMBERS - 1);
     }
 
     #[test]

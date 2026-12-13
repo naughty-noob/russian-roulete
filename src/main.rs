@@ -434,7 +434,7 @@ fn window_conf() -> Conf {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut app = App::new();
-    let sounds = audio::SoundBoard::new().await;
+    let mut sounds = audio::SoundBoard::new().await;
     let mut heart_timer: f32 = 0.0;
 
     loop {
@@ -470,7 +470,7 @@ async fn main() {
             heart_timer = 0.9;
         }
 
-        handle_global_keys(&mut app, &sounds);
+        handle_global_keys(&mut app, &mut sounds);
         match app.screen {
             Screen::Menu => menu_input(&mut app, &sounds),
             Screen::Ladder => ladder_input(&mut app, &sounds),
@@ -489,13 +489,14 @@ async fn main() {
     }
 }
 
-fn handle_global_keys(app: &mut App, sounds: &audio::SoundBoard) {
+fn handle_global_keys(app: &mut App, sounds: &mut audio::SoundBoard) {
     if is_key_pressed(KeyCode::M) {
-        // SoundBoard mute is internal; toggling requires mut access — we
-        // stored it immutably in main, so mute is handled via a static-ish
-        // approach: just acknowledge with a click guard. (Full mute wired
-        // below via app flag in a future pass; Esc/P handled per-screen.)
-        let _ = sounds;
+        sounds.toggle_mute();
+        app.say(if sounds.muted() {
+            "Sound muted."
+        } else {
+            "Sound enabled."
+        });
     }
     if is_key_pressed(KeyCode::Escape) {
         match app.screen {
@@ -801,7 +802,7 @@ fn draw_message_bar(app: &App) {
 }
 
 fn draw_footer_hint() {
-    draw_text("Esc  back / quit   •   M  mute (coming via Esc menu)", 14.0, WIN_H as f32 - 8.0, 13.0, Color::new(0.35, 0.33, 0.30, 1.0));
+    draw_text("Esc  back / quit   •   M  toggle sound", 14.0, WIN_H as f32 - 8.0, 13.0, Color::new(0.35, 0.33, 0.30, 1.0));
 }
 
 fn button(x: f32, y: f32, w: f32, h: f32, label: &str, accent: Color) {
@@ -826,7 +827,6 @@ fn centered(text: &str, y: f32, size: f32, color: Color) {
 fn draw_menu(app: &App, ox: f32, oy: f32) {
     centered("THE SEVENTH TABLE", 130.0 + oy, 54.0, GOLD);
     centered("Russian Roulette, as a duel ladder", 168.0 + oy, 22.0, TEXT_DIM);
-    centered("Chips:  •  Duels won:  ...  •  ", 196.0 + oy, 18.0, TEXT_DIM);
     let stats_line = format!(
         "Chips {}   •   Duels {}W / {}   •   Best streak {}",
         app.run.chips, app.run.stats.duels_won, app.run.stats.duels_played, app.run.stats.best_streak
@@ -938,7 +938,7 @@ fn draw_shop(app: &App, ox: f32, oy: f32) {
         let td = measure_text(&tag, None, 17, 1.0);
         draw_text(&tag, bx + 340.0 - td.width - 14.0, by + 32.0, 17.0, col);
     }
-    centered("Items refill at the start of every duel. Spend wisely — death is expensive.", 560.0 + oy, 16.0, TEXT_DIM);
+    centered("Items are single-use. Buy replacements here between duels.", 560.0 + oy, 16.0, TEXT_DIM);
     button(30.0 + ox, 590.0 + oy, 180.0, 36.0, "← Menu", TEXT_DIM);
 }
 
@@ -1002,7 +1002,7 @@ fn draw_help(app: &App, ox: f32, oy: f32) {
         "Bargains: Blood Money doubles pay but adds a live shell.",
         "Saint's Load gives 6 HP. Cursed Gift starts with Hollowpoint armed.",
         "",
-        "Controls: click buttons, or S / ← shoot self,  E / → shoot enemy,  1–5 items.",
+        "Controls: click buttons, or S / ↓ shoot self,  E / → shoot enemy,  1–5 items.",
     ];
     let mut y = 130.0 + oy;
     for line in lines {
